@@ -1,7 +1,10 @@
+
 import {detectPII} from "./detector.js";
 import {detectPIIInText} from "./text_detector.js";
+import {classifyData} from "./classifier.js";
+import {decideExecution} from "./decisionEngine.js";
 
-function analyzeData(data) {
+function analyzeData(data,requiredFields) {
 
     const structuredResults=detectPII(data);
 
@@ -9,8 +12,7 @@ function analyzeData(data) {
 
     for(const field in data) {
 
-        if(typeof data[field]==="string") {
-
+        if(typeof data[field]==="string" && !structuredResults.some(item=>item.field===field)) {
             const result=detectPIIInText(data[field]);
 
             for(const item of result) {
@@ -23,9 +25,23 @@ function analyzeData(data) {
         }
     }
 
+    const allResults=[
+        ...structuredResults,
+        ...textResults
+    ];
+
+    const classifiedResults=classifyData(allResults);
+
+   
+
+const decision=decideExecution(
+    classifiedResults,
+    requiredFields
+);
+
     return {
-        structured:structuredResults,
-        unstructured:textResults
+        classification:classifiedResults,
+        decision:decision
     };
 }
 
