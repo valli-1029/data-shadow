@@ -1,23 +1,42 @@
 
+import {getPrivacyPolicy} from "./privacyPolicy.js";
+
 function decideExecution(classifiedResults,requiredFields) {
 
-    const localFields=classifiedResults
-        .filter(item=>
-            item.classification==="PERSONAL" ||
-            item.classification==="SENSITIVE"
-        )
-        .map(item=>item.field);
+    const localFields=[];
+    const remoteFields=[];
 
-    const remoteFields=requiredFields.filter(
-        field=>!localFields.includes(field)
-    );
+    for(const item of classifiedResults) {
+
+        const policy=getPrivacyPolicy(item.field);
+
+        if(policy==="LOCAL_ONLY" || policy==="NEVER_TRANSMIT") {
+            if(!localFields.includes(item.field)) {
+                localFields.push(item.field);
+            }
+        }
+    }
+
+    for(const field of requiredFields) {
+
+        const policy=getPrivacyPolicy(field);
+
+        if(policy==="REMOTE_ALLOWED") {
+            remoteFields.push(field);
+        }
+        else if(policy==="LOCAL_ONLY") {
+            if(!localFields.includes(field)) {
+                localFields.push(field);
+            }
+        }
+    }
 
     let execution="LOCAL";
 
-    if(localFields.length===0 && remoteFields.length>0) {
+    if(remoteFields.length>0 && localFields.length===0) {
         execution="REMOTE";
     }
-    else if(localFields.length>0 && remoteFields.length>0) {
+    else if(remoteFields.length>0 && localFields.length>0) {
         execution="HYBRID";
     }
 

@@ -1,11 +1,12 @@
 
 import {executeDataShadow} from "./co-ordinator.js";
-
+import {saveCompletedRequest,getCompletedRequest} from "./localStorage.js";
+import {retrieveOfflineResult} from "./offlineManager.js";
 const form=document.getElementById("dataForm");
 const output=document.getElementById("output");
 
 console.log("DataShadow browser.js loaded");
-
+window.retrieveOfflineResult=retrieveOfflineResult;
 form.addEventListener("submit",async function(event) {
 
     event.preventDefault();
@@ -46,3 +47,15 @@ form.addEventListener("submit",async function(event) {
         output.textContent="Error: "+error.message;
     }
 });
+async function testCompletedRequest() {
+    await saveCompletedRequest("test123",{
+        average:85,
+        execution:"REMOTE"
+    });
+
+    const result=await getCompletedRequest("test123");
+
+    console.log("Saved and retrieved:",result);
+}
+
+testCompletedRequest();
