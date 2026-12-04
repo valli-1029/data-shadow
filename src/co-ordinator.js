@@ -5,27 +5,36 @@ import { executeLocally } from "./localExecutor.js";
 import { reconstructResult } from "./reconstructor.js";
 import { saveLocalData, getLocalData } from "./localStorage.js";
 import { isOnline, queueRemoteRequest, startOfflineSync } from "./offlineManager.js";
+import { getTaskCapability } from "./taskRegistry.js";
+import {logAuditEvent} from "./auditLogger.js";
 
 async function executeDataShadow(data, task) {
-    const taskFields = {
-        calculate_average: ["marks"],
-        validate_email: ["email"]
-    };
 
-    if (!Object.hasOwn(taskFields, task)) {
-        throw new Error("Unsupported task");
-    }
+    const capability = getTaskCapability(task);
+    logAuditEvent("TASK_STARTED",{
+    task:task
+});
 
     const analysis = analyzeData(
         data,
-        taskFields[task]
+        capability.requiredFields
     );
 
     console.log("Task:", task);
-    console.log("Required fields:", taskFields[task]);
+    console.log("Required fields:", capability.requiredFields);
     console.log("Decision:", analysis.decision);
 
     const decision = analysis.decision;
+    logAuditEvent("EXECUTION_DECISION",{
+    task:task,
+    execution:decision.execution,
+    localFields:decision.localFields,
+    remoteFields:decision.remoteFields
+});
+
+    if (!capability.allowedExecution.includes(decision.execution)) {
+        throw new Error("Execution type not allowed for this task");
+    }
 
     const localData = {};
 
@@ -57,23 +66,18 @@ async function executeDataShadow(data, task) {
         };
     }
 
-
     const minimizedData = minimizeData(
         data,
         decision.remoteFields
     );
 
-    const endpoints = {
-        calculate_average: "http://localhost:3000/calculate-average"
-    };
-
     if (!isOnline()) {
 
-        const queuedRequest=await queueRemoteRequest(
-    task,
-    minimizedData,
-    recordId
-);
+        const queuedRequest = await queueRemoteRequest(
+            task,
+            minimizedData,
+            recordId
+        );
 
         return {
             classification: analysis.classification,
@@ -87,7 +91,7 @@ async function executeDataShadow(data, task) {
 
     try {
 
-        const response = await fetch(endpoints[task], {
+        const response = await fetch(capability.endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(minimizedData)
@@ -126,11 +130,11 @@ async function executeDataShadow(data, task) {
 
         if (error.name === "TypeError") {
 
-            const queuedRequest=await queueRemoteRequest(
-    task,
-    minimizedData,
-    recordId
-);
+            const queuedRequest = await queueRemoteRequest(
+                task,
+                minimizedData,
+                recordId
+            );
 
             return {
                 classification: analysis.classification,
@@ -145,6 +149,7 @@ async function executeDataShadow(data, task) {
         throw error;
     }
 }
- startOfflineSync();
+
+startOfflineSync();
 
 export { executeDataShadow };

@@ -2,6 +2,7 @@
 import {executeDataShadow} from "./co-ordinator.js";
 import {saveCompletedRequest,getCompletedRequest} from "./localStorage.js";
 import {retrieveOfflineResult} from "./offlineManager.js";
+import {getAuditLogs} from "./auditLogger.js";
 const form=document.getElementById("dataForm");
 const output=document.getElementById("output");
 
@@ -59,3 +60,4 @@ async function testCompletedRequest() {
 }
 
 testCompletedRequest();
+window.getAuditLogs=getAuditLogs;

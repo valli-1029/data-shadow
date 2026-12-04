@@ -1,27 +1,40 @@
-import {getLocalData,saveCompletedRequest,deleteOfflineRequest,getOfflineRequests,saveOfflineRequest,getCompletedRequest} from "./localStorage.js";
-import {reconstructResult} from "./reconstructor.js";
+
+import {
+    saveOfflineRequest,
+    getOfflineRequests,
+    deleteOfflineRequest,
+    getLocalData,
+    saveCompletedRequest,
+    getCompletedRequest
+} from "./localStorage.js";
+
+import { getTaskCapability } from "./taskRegistry.js";
+import { reconstructResult } from "./reconstructor.js";
+
 function isOnline() {
     return navigator.onLine;
 }
-function createOfflineRequest(task,data,localRecordId) {
+
+function createOfflineRequest(task, data, localRecordId) {
     return {
-        id:crypto.randomUUID(),
-        task:task,
-        data:data,
-        localRecordId:localRecordId,
-        createdAt:new Date().toISOString(),
-        status:"PENDING"
+        id: crypto.randomUUID(),
+        task: task,
+        data: data,
+        localRecordId: localRecordId,
+        createdAt: new Date().toISOString(),
+        status: "PENDING"
     };
 }
 
-async function queueRemoteRequest(task,data,localRecordId=null) {
-    const allowedTasks=["calculate_average"];
+async function queueRemoteRequest(task, data, localRecordId = null) {
 
-    if(!allowedTasks.includes(task)) {
-        throw new Error("Unsupported offline task");
+    const capability = getTaskCapability(task);
+
+    if (!capability.offlineAllowed) {
+        throw new Error("Offline execution not allowed for this task");
     }
 
-    const request=createOfflineRequest(task,data,localRecordId);
+    const request = createOfflineRequest(task, data, localRecordId);
 
     await saveOfflineRequest(request);
 
@@ -30,77 +43,85 @@ async function queueRemoteRequest(task,data,localRecordId=null) {
 
 async function processOfflineQueue() {
 
-    if(!isOnline()) {
+    if (!isOnline()) {
         return;
     }
 
-    const requests=await getOfflineRequests();
+    const requests = await getOfflineRequests();
 
-    const endpoints={
-        calculate_average:"http://localhost:3000/calculate-average"
-    };
-
-    for(const request of requests) {
+    for (const request of requests) {
 
         try {
 
-            const response=await fetch(endpoints[request.task],{
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify(request.data)
-            });
+            const capability = getTaskCapability(request.task);
 
-            if(!response.ok) {
+            if (!capability.offlineAllowed) {
                 continue;
             }
-const remoteResult=await response.json();
 
-let finalResult=remoteResult;
+            const response = await fetch(capability.endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(request.data)
+            });
 
-if(request.localRecordId) {
-    const localData=await getLocalData(request.localRecordId);
+            if (!response.ok) {
+                continue;
+            }
 
-    finalResult=reconstructResult(
-        localData,
-        remoteResult,
-        Object.keys(localData || {})
-    );
-}
+            const remoteResult = await response.json();
 
-await saveCompletedRequest(
-    request.id,
-    finalResult
-);
+            let finalResult = remoteResult;
 
-await deleteOfflineRequest(request.id);
+            if (request.localRecordId) {
 
-console.log("Offline request completed:",request.id,finalResult);
+                const localData = await getLocalData(request.localRecordId);
 
-console.log("Offline request completed:",request.id,result);
+                finalResult = reconstructResult(
+                    localData,
+                    remoteResult,
+                    Object.keys(localData || {})
+                );
+            }
+
+            await saveCompletedRequest(
+                request.id,
+                finalResult
+            );
+
+            await deleteOfflineRequest(request.id);
+
+            console.log("Offline request completed:", request.id, finalResult);
 
         }
-        catch(error) {
-            console.log("Request still pending:",request.id);
+        catch (error) {
+            console.log("Request still pending:", request.id, error);
         }
     }
 }
 
 function startOfflineSync() {
-    window.addEventListener("online",processOfflineQueue);
-}
-async function retrieveOfflineResult(requestId) {
-    const result=await getCompletedRequest(requestId);
+    window.addEventListener("online", processOfflineQueue);
 
-    if(!result) {
+    if (isOnline()) {
+        processOfflineQueue();
+    }
+}
+
+async function retrieveOfflineResult(requestId) {
+
+    const result = await getCompletedRequest(requestId);
+
+    if (!result) {
         return {
-            status:"PENDING",
-            result:null
+            status: "PENDING",
+            result: null
         };
     }
 
     return {
-        status:result.status,
-        result:result.result
+        status: result.status,
+        result: result.result
     };
 }
 
