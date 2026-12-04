@@ -1,7 +1,7 @@
 
-const auditLogs=[];
+import {saveAuditLog,getAuditLogsFromDB} from "./localStorage.js";
 
-function logAuditEvent(event,details={}) {
+async function logAuditEvent(event,details={}) {
 
     const log={
         id:crypto.randomUUID(),
@@ -10,23 +10,18 @@ function logAuditEvent(event,details={}) {
         timestamp:new Date().toISOString()
     };
 
-    auditLogs.push(log);
+    await saveAuditLog(log);
 
     console.log("DataShadow Audit:",log);
 
     return log;
 }
 
-function getAuditLogs() {
-    return auditLogs;
-}
-
-function clearAuditLogs() {
-    auditLogs.length=0;
+async function getAuditLogs() {
+    return await getAuditLogsFromDB();
 }
 
 export {
     logAuditEvent,
-    getAuditLogs,
-    clearAuditLogs
+    getAuditLogs
 };

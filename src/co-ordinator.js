@@ -6,14 +6,15 @@ import { reconstructResult } from "./reconstructor.js";
 import { saveLocalData, getLocalData } from "./localStorage.js";
 import { isOnline, queueRemoteRequest, startOfflineSync } from "./offlineManager.js";
 import { getTaskCapability } from "./taskRegistry.js";
-import {logAuditEvent} from "./auditLogger.js";
+import { logAuditEvent } from "./auditLogger.js";
+import {getConsent} from "./consentManager.js";
 
 async function executeDataShadow(data, task) {
 
     const capability = getTaskCapability(task);
-    logAuditEvent("TASK_STARTED",{
-    task:task
-});
+    await logAuditEvent("TASK_STARTED", {
+        task: task
+    });
 
     const analysis = analyzeData(
         data,
@@ -25,12 +26,12 @@ async function executeDataShadow(data, task) {
     console.log("Decision:", analysis.decision);
 
     const decision = analysis.decision;
-    logAuditEvent("EXECUTION_DECISION",{
-    task:task,
-    execution:decision.execution,
-    localFields:decision.localFields,
-    remoteFields:decision.remoteFields
-});
+    await logAuditEvent("EXECUTION_DECISION", {
+        task: task,
+        execution: decision.execution,
+        localFields: decision.localFields,
+        remoteFields: decision.remoteFields
+    });
 
     if (!capability.allowedExecution.includes(decision.execution)) {
         throw new Error("Execution type not allowed for this task");
@@ -54,6 +55,10 @@ async function executeDataShadow(data, task) {
     if (decision.execution === "LOCAL") {
 
         const result = executeLocally(data, task);
+        await logAuditEvent("LOCAL_EXECUTION_COMPLETED", {
+            task: task,
+            status: "SUCCESS"
+        });
 
         const storedLocalData = await getLocalData(recordId);
 
@@ -65,11 +70,24 @@ async function executeDataShadow(data, task) {
             result: result
         };
     }
+    if(decision.execution==="REMOTE" || decision.execution==="HYBRID") {
 
+    if(!getConsent(task)) {
+        return {
+            status:"CONSENT_REQUIRED",
+            task:task,
+            message:"User consent is required before remote execution"
+        };
+    }
+}
     const minimizedData = minimizeData(
         data,
         decision.remoteFields
     );
+    await logAuditEvent("DATA_MINIMIZED", {
+        task: task,
+        transmittedFields: Object.keys(minimizedData)
+    });
 
     if (!isOnline()) {
 
@@ -78,6 +96,7 @@ async function executeDataShadow(data, task) {
             minimizedData,
             recordId
         );
+
 
         return {
             classification: analysis.classification,
@@ -98,10 +117,18 @@ async function executeDataShadow(data, task) {
         });
 
         if (!response.ok) {
-            throw new Error("Remote execution failed");
+            const errorData = await response.json().catch(() => ({}));
+
+            throw new Error(
+                errorData.error || "Server error: " + response.status
+            );
         }
 
         const remoteResult = await response.json();
+        await logAuditEvent("REMOTE_EXECUTION_COMPLETED", {
+            task: task,
+            status: "SUCCESS"
+        });
 
         let finalResult = remoteResult;
 
@@ -126,28 +153,39 @@ async function executeDataShadow(data, task) {
         };
 
     }
-    catch (error) {
+   catch (error) {
 
-        if (error.name === "TypeError") {
+    if (error instanceof TypeError) {
 
-            const queuedRequest = await queueRemoteRequest(
-                task,
-                minimizedData,
-                recordId
-            );
+        const queuedRequest = await queueRemoteRequest(
+            task,
+            minimizedData,
+            recordId
+        );
 
-            return {
-                classification: analysis.classification,
-                decision: decision,
-                localRecordId: recordId,
-                transmittedData: null,
-                queuedRequest: queuedRequest,
-                status: "QUEUED_OFFLINE"
-            };
-        }
+        await logAuditEvent("REQUEST_QUEUED",{
+            task:task,
+            requestId:queuedRequest.id,
+            reason:"NETWORK_FAILURE"
+        });
 
-        throw error;
+        return {
+            classification:analysis.classification,
+            decision:decision,
+            localRecordId:recordId,
+            transmittedData:null,
+            queuedRequest:queuedRequest,
+            status:"QUEUED_OFFLINE"
+        };
     }
+
+    await logAuditEvent("EXECUTION_FAILED",{
+        task:task,
+        error:error.message
+    });
+
+    throw error;
+}
 }
 
 startOfflineSync();

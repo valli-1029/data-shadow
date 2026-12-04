@@ -5,8 +5,7 @@ const STORE_NAME = "localContext";
 function openDatabase() {
 
     return new Promise((resolve, reject) => {
-        console.log("Opening DataShadowDB version 4");
-        const request = indexedDB.open(DB_NAME, 4);
+        const request = indexedDB.open(DB_NAME, 5);
     
 
         request.onupgradeneeded = function () {
@@ -22,6 +21,9 @@ function openDatabase() {
             if (!db.objectStoreNames.contains("completedRequests")) {
                 db.createObjectStore("completedRequests", { keyPath: "id" });
             }
+            if(!db.objectStoreNames.contains("auditLogs")) {
+    db.createObjectStore("auditLogs",{keyPath:"id"});
+}
         };
 
         request.onsuccess = function () {
@@ -192,6 +194,38 @@ async function getCompletedRequest(id) {
     });
 }
 
+async function saveAuditLog(log) {
+    const db=await openDatabase();
 
+    return new Promise((resolve,reject)=>{
+        const transaction=db.transaction("auditLogs","readwrite");
+        transaction.objectStore("auditLogs").add(log);
+
+        transaction.oncomplete=function() {
+            resolve(true);
+        };
+
+        transaction.onerror=function() {
+            reject(transaction.error);
+        };
+    });
+}
+
+async function getAuditLogsFromDB() {
+    const db=await openDatabase();
+
+    return new Promise((resolve,reject)=>{
+        const transaction=db.transaction("auditLogs","readonly");
+        const request=transaction.objectStore("auditLogs").getAll();
+
+        request.onsuccess=function() {
+            resolve(request.result);
+        };
+
+        request.onerror=function() {
+            reject(request.error);
+        };
+    });
+}
 export { saveLocalData, getLocalData, saveOfflineRequest, getOfflineRequests, 
-    deleteOfflineRequest,saveCompletedRequest, getCompletedRequest  };
+    deleteOfflineRequest,saveCompletedRequest, getCompletedRequest ,saveAuditLog, getAuditLogsFromDB };

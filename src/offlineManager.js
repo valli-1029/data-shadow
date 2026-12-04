@@ -66,8 +66,13 @@ async function processOfflineQueue() {
             });
 
             if (!response.ok) {
-                continue;
-            }
+    console.log(
+        "Server rejected request:",
+        request.id,
+        response.status
+    );
+    continue;
+}
 
             const remoteResult = await response.json();
 
@@ -94,9 +99,15 @@ async function processOfflineQueue() {
             console.log("Offline request completed:", request.id, finalResult);
 
         }
-        catch (error) {
-            console.log("Request still pending:", request.id, error);
-        }
+       catch (error) {
+    console.log("Request still pending:",request.id,error);
+
+    console.log("Offline sync failed:",{
+        requestId:request.id,
+        task:request.task,
+        timestamp:new Date().toISOString()
+    });
+}
     }
 }
 
