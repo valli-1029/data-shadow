@@ -8,3 +8,5 @@ export {minimizeData} from "./minimizer.js";
 export {executeLocally} from "./localExecutor.js";
 export {getPrivacyPolicy,canTransmitField} from "./privacyPolicy.js";
 export {getTaskCapability,getAvailableTasks} from "./taskRegistry.js";
+export {registerTask} from "./taskRegistry.js";
+export {registerPrivacyPolicy} from "./privacyPolicy.js";

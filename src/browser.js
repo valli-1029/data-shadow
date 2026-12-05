@@ -2,6 +2,11 @@ import {executeDataShadow} from "../framework/co-ordinator.js";
 import {retrieveOfflineResult,queueRemoteRequest} from "../framework/offlineManager.js";
 import {logAuditEvent,getAuditLogs} from "../framework/auditLogger.js";
 import {setConsent,getConsent} from "../framework/consentManager.js";
+import {getAvailableTasks,registerTask} from "../framework/taskRegistry.js";
+import {
+    registerPrivacyPolicy,
+    getPrivacyPolicy
+} from "../framework/privacyPolicy.js";
 import {
     getOfflineRequests,
     getCompletedRequest,
@@ -34,7 +39,10 @@ window.setConsent=setConsent;
 window.getCompletedRequest=getCompletedRequest;
 window.getAllCompletedRequests=getAllCompletedRequests;
 window.runTask=runTask;
-
+window.getAvailableTasks=getAvailableTasks;
+window.registerTask=registerTask;
+window.registerPrivacyPolicy=registerPrivacyPolicy;
+window.getPrivacyPolicy=getPrivacyPolicy;
 async function runTask(data,task,requestId) {
 
     const result=await executeDataShadow(data,task,requestId);

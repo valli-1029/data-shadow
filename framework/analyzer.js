@@ -1,22 +1,13 @@
-
-export {executeDataShadow} from "./co-ordinator.js";
-export {detectPII} from "./detector.js";
-export {detectPIIInText} from "./text_detector.js";
-export {classifyData} from "./classifier.js";
-export {decideExecution} from "./decisionEngine.js";
-export {minimizeData} from "./minimizer.js";
-export {executeLocally} from "./localExecutor.js";
-export {getPrivacyPolicy,canTransmitField} from "./privacyPolicy.js";
-export {getTaskCapability,getAvailableTasks} from "./taskRegistry.js";
+import {detectPII} from "./detector.js";
+import {detectPIIInText} from "./text_detector.js";
+import {classifyData} from "./classifier.js";
+import {decideExecution} from "./decisionEngine.js";
 
 function analyzeData(data,requiredFields) {
-
     const structuredResults=detectPII(data);
-
     const textResults=[];
 
     for(const field in data) {
-
         if(typeof data[field]==="string" && !structuredResults.some(item=>item.field===field)) {
             const result=detectPIIInText(data[field]);
 
@@ -30,24 +21,11 @@ function analyzeData(data,requiredFields) {
         }
     }
 
-    const allResults=[
-        ...structuredResults,
-        ...textResults
-    ];
-
+    const allResults=[...structuredResults,...textResults];
     const classifiedResults=classifyData(allResults);
+    const decision=decideExecution(classifiedResults,requiredFields);
 
-   
-
-const decision=decideExecution(
-    classifiedResults,
-    requiredFields
-);
-
-    return {
-        classification:classifiedResults,
-        decision:decision
-    };
+    return {classification:classifiedResults,decision:decision};
 }
 
 export {analyzeData};

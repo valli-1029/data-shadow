@@ -1,52 +1,149 @@
+
 # DataShadow Framework
 
-## Overview
+## 1. Overview
 
-DataShadow is a browser-first privacy framework that helps applications minimize personal data transmission by deciding where tasks should execute.
+DataShadow is a browser-first privacy framework designed to minimize unnecessary personal data transmission between client applications and remote servers.
 
-## Features
+It analyzes application data, applies privacy policies, and decides whether a task should execute locally, remotely, or through hybrid execution.
+
+## 2. Key Features
 
 - Sensitive data detection
-- Data classification
-- Local and remote execution decisions
+- Structured and unstructured data classification
+- Configurable privacy policies
+- Automatic execution decisions
+- Local execution
+- Remote execution
+- Hybrid execution
 - Data minimization
 - User consent management
 - Offline request queuing
-- Local data storage
+- IndexedDB local storage
 - Audit logging
-- Hybrid execution
+- Custom task registration
 
-## Installation
+## 3. Project Structure
 
-Import the framework using its public entry point:
-
-```js
-import {executeDataShadow,getAvailableTasks} from "./index.js";
+```text
+data-shadow/
+│
+├── framework/
+│   ├── index.js
+│   ├── analyzer.js
+│   ├── classifier.js
+│   ├── detector.js
+│   ├── text_detector.js
+│   ├── decisionEngine.js
+│   ├── co-ordinator.js
+│   ├── localExecutor.js
+│   ├── minimizer.js
+│   ├── privacyPolicy.js
+│   ├── taskRegistry.js
+│   ├── reconstructor.js
+│   ├── offlineManager.js
+│   ├── localStorage.js
+│   ├── consentManager.js
+│   ├── auditLogger.js
+│   ├── package.json
+│   └── README.md
+│
+├── demo/
+│   └── integration.js
+│
+├── server/
+├── src/
+├── tests/
+└── index.html
 ```
 
-## Available Tasks
+## 4. Installation and Import
+
+Import functions through the public entry point:
+
+```js
+import {
+    executeDataShadow,
+    analyzeData,
+    getAvailableTasks,
+    registerTask,
+    registerPrivacyPolicy
+} from "./index.js";
+```
+
+For an application outside this folder, configure the appropriate package or relative import path.
+
+## 5. Available Tasks
 
 - calculate_average
 - validate_email
 - calculate_student_report
 
-## Execution Types
+Use `getAvailableTasks()` to retrieve registered tasks.
+
+## 6. Custom Task Registration
+
+Applications can register their own tasks:
+
+```js
+registerTask("calculate_total",{
+    requiredFields:["price","quantity"],
+    allowedExecution:["LOCAL"],
+    offlineAllowed:false
+});
+```
+
+Supported execution types:
+
+- LOCAL
+- REMOTE
+- HYBRID
+
+## 7. Configurable Privacy Policies
+
+Applications can define privacy rules:
+
+```js
+registerPrivacyPolicy("city","LOCAL_ONLY");
+registerPrivacyPolicy("salary","NEVER_TRANSMIT");
+registerPrivacyPolicy("marks","REMOTE_ALLOWED");
+```
+
+Supported policies:
+
+- LOCAL_ONLY: Keep the field on the client.
+- NEVER_TRANSMIT: Never send the field remotely.
+- REMOTE_ALLOWED: Permit transmission when required by an approved task.
+- REQUIRES_REVIEW: Default policy for unknown fields.
+
+## 8. Execution Types
 
 - LOCAL: Processing happens in the browser.
-- REMOTE: Required minimized data is sent to the server.
-- HYBRID: Sensitive fields remain local while permitted fields are sent remotely.
+- REMOTE: Required permitted data is sent to the server.
+- HYBRID: Local and remote processing are combined.
 
-## Privacy
+## 9. Privacy and Security
 
-Unknown fields require review. Fields marked LOCAL_ONLY or NEVER_TRANSMIT are not sent to the remote server.
+- Unknown fields require review.
+- Sensitive fields are retained locally according to their policies.
+- Remote payloads are minimized.
+- User consent is required for remote execution.
+- Audit logs record execution decisions and events.
 
-## Current Limitations
+## 10. Offline Support
 
-- Browser storage uses IndexedDB.
-- The current full execution pipeline is browser-oriented.
-- Node.js integration currently verifies public API imports, not full task execution.
+The framework uses IndexedDB to store local context, completed requests, audit logs, and queued remote requests.
+
+Queued requests can be processed when connectivity returns.
+
+## 11. Current Limitations
+
+- Full task execution is browser-oriented.
+- IndexedDB is required for browser storage.
+- Node.js integration currently verifies public API imports, not full execution.
 - Consent is maintained in memory.
+- The framework is a prototype and has not undergone independent security auditing.
 
-## Project Status
+## 12. Project Status
 
-Prototype implementation with working local, remote, hybrid, consent, offline queueing, and audit functionality.
+DataShadow is a working prototype demonstrating local, remote, and hybrid execution, configurable privacy policies, consent handling, offline queueing, and audit logging.

@@ -1,3 +1,4 @@
+
 const privacyPolicies={
     name:"LOCAL_ONLY",
     email:"LOCAL_ONLY",
@@ -11,8 +12,25 @@ const privacyPolicies={
     semester:"REMOTE_ALLOWED"
 };
 
-function getPrivacyPolicy(field) {
+function registerPrivacyPolicy(field,policy) {
+    if(!field || typeof field!=="string") {
+        throw new Error("Field name is required");
+    }
 
+    const validPolicies=[
+        "LOCAL_ONLY",
+        "NEVER_TRANSMIT",
+        "REMOTE_ALLOWED"
+    ];
+
+    if(!validPolicies.includes(policy)) {
+        throw new Error("Invalid privacy policy");
+    }
+
+    privacyPolicies[field]=policy;
+}
+
+function getPrivacyPolicy(field) {
     if(Object.hasOwn(privacyPolicies,field)) {
         return privacyPolicies[field];
     }
@@ -27,5 +45,6 @@ function canTransmitField(field) {
 export {
     getPrivacyPolicy,
     canTransmitField,
-    privacyPolicies
+    privacyPolicies,
+    registerPrivacyPolicy
 };
