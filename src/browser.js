@@ -1,10 +1,15 @@
 
 import {executeDataShadow} from "./co-ordinator.js";
-import {retrieveOfflineResult} from "./offlineManager.js";
-import {logAuditEvent, getAuditLogs} from "./auditLogger.js";
-import {setConsent} from "./consentManager.js";
-
-const form=document.getElementById("dataForm");
+import {retrieveOfflineResult,queueRemoteRequest} from "./offlineManager.js";
+import {logAuditEvent,getAuditLogs} from "./auditLogger.js";
+import {setConsent,getConsent} from "./consentManager.js";
+import {
+    getOfflineRequests,
+    getCompletedRequest,
+    getLocalData,
+    getAllCompletedRequests
+} from "./localStorage.js";const form=document.getElementById("dataForm");
+import {decideExecution} from "./decisionEngine.js";
 const output=document.getElementById("output");
 
 const consentSection=document.getElementById("consentSection");
@@ -14,19 +19,31 @@ const denyButton=document.getElementById("denyConsent");
 
 let pendingData=null;
 let pendingTask=null;
-
+let pendingRequestId=null;
+let pendingOfflineRequest=null;
+window.decideExecution=decideExecution;
+window.getOfflineRequests=getOfflineRequests;
+window.queueRemoteRequest=queueRemoteRequest;
+window.getLocalData=getLocalData;
+window.getConsent=getConsent;
 window.retrieveOfflineResult=retrieveOfflineResult;
 window.getAuditLogs=getAuditLogs;
 window.executeDataShadow=executeDataShadow;
+window.setConsent=setConsent;
+window.getCompletedRequest=getCompletedRequest;
+window.getAllCompletedRequests=getAllCompletedRequests;
+window.runTask=runTask;
 
-async function runTask(data,task) {
+async function runTask(data,task,requestId) {
 
-    const result=await executeDataShadow(data,task);
-
+    const result=await executeDataShadow(data,task,requestId);
+window.lastTaskResult=result;
+console.log("LAST TASK RESULT:",result);
     if(result.status==="CONSENT_REQUIRED") {
 
         pendingData=data;
         pendingTask=task;
+        pendingRequestId=requestId;
 
         consentMessage.textContent=result.message;
         consentSection.style.display="block";
@@ -37,6 +54,29 @@ async function runTask(data,task) {
     }
 
     output.textContent=JSON.stringify(result,null,2);
+}
+
+async function requestOfflineConsent() {
+
+    const requests=await getOfflineRequests();
+
+    const pendingRequest=requests.find(request=>!getConsent(request.id));
+
+    if(!pendingRequest) {
+        return;
+    }
+
+    pendingOfflineRequest=pendingRequest;
+
+    pendingTask=pendingRequest.task;
+    pendingRequestId=pendingRequest.id;
+
+    consentMessage.textContent=
+        "This offline request is waiting to be sent to the server. Do you approve remote processing?";
+
+    consentSection.style.display="block";
+
+    output.textContent="An offline request needs your consent.";
 }
 
 form.addEventListener("submit",async function(event) {
@@ -67,46 +107,107 @@ form.addEventListener("submit",async function(event) {
     output.textContent="Analyzing data...";
 
     try {
-        await runTask(userData,"calculate_average");
+        const requestId=crypto.randomUUID();
+        await runTask(userData,"calculate_average",requestId);
     }
     catch(error) {
         output.textContent="Error: "+error.message;
     }
 });
+
 
 allowButton.addEventListener("click",async function() {
 
-    if(!pendingData || !pendingTask) {
+    if(pendingOfflineRequest) {
+
+        const request=pendingOfflineRequest;
+
+        setConsent(request.id,true);
+
+        await logAuditEvent("CONSENT_GRANTED",{
+            task:request.task,
+            requestId:request.id,
+            source:"OFFLINE_QUEUE"
+        });
+
+        pendingOfflineRequest=null;
+        pendingTask=null;
+        pendingRequestId=null;
+
+        consentSection.style.display="none";
+
+        output.textContent="Consent granted. Synchronizing offline requests...";
+
+        window.dispatchEvent(new Event("online"));
+
         return;
     }
 
-    setConsent(pendingTask,true);
+    if(!pendingData || !pendingTask || !pendingRequestId) {
+        return;
+    }
+
+    const data=pendingData;
+    const task=pendingTask;
+    const requestId=pendingRequestId;
+
+    setConsent(requestId,true);
+
     await logAuditEvent("CONSENT_GRANTED",{
-    task:pendingTask
-});
+        task:task,
+        requestId:requestId
+    });
 
     consentSection.style.display="none";
-    output.textContent="Consent granted. Executing task...";
+
+    pendingData=null;
+    pendingTask=null;
+    pendingRequestId=null;
 
     try {
-        await runTask(pendingData,pendingTask);
+        await runTask(data,task,requestId);
     }
     catch(error) {
         output.textContent="Error: "+error.message;
     }
-
-    pendingData=null;
-    pendingTask=null;
 });
+
+
 
 denyButton.addEventListener("click",async function() {
 
-    if(pendingTask) {
-        setConsent(pendingTask,false);
+    if(pendingOfflineRequest) {
+
+        const request=pendingOfflineRequest;
+
+        setConsent(request.id,false);
+
+        await logAuditEvent("CONSENT_DENIED",{
+            task:request.task,
+            requestId:request.id,
+            source:"OFFLINE_QUEUE"
+        });
+
+        pendingOfflineRequest=null;
+        pendingTask=null;
+        pendingRequestId=null;
+
+        consentSection.style.display="none";
+
+        output.textContent="Offline request denied. It remains queued and will not be transmitted.";
+
+        return;
     }
-    await logAuditEvent("CONSENT_DENIED",{
-    task:pendingTask
-});
+
+    if(pendingTask && pendingRequestId) {
+
+        setConsent(pendingRequestId,false);
+
+        await logAuditEvent("CONSENT_DENIED",{
+            task:pendingTask,
+            requestId:pendingRequestId
+        });
+    }
 
     consentSection.style.display="none";
 
@@ -114,4 +215,7 @@ denyButton.addEventListener("click",async function() {
 
     pendingData=null;
     pendingTask=null;
+    pendingRequestId=null;
 });
+
+window.addEventListener("load",requestOfflineConsent);

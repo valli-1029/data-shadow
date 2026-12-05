@@ -1,6 +1,6 @@
 const taskRegistry={
     calculate_average:{
-        requiredFields:["marks"],
+        requiredFields:["marks","studentNotes"],
         allowedExecution:["REMOTE","HYBRID"],
         endpoint:"http://localhost:3000/calculate-average",
         offlineAllowed:true
@@ -10,7 +10,13 @@ const taskRegistry={
         requiredFields:["email"],
         allowedExecution:["LOCAL"],
         offlineAllowed:false
-    }
+    },
+    calculate_student_report:{
+    requiredFields:["name","marks"],
+    allowedExecution:["HYBRID"],
+    endpoint:"http://localhost:3000/calculate-average",
+    offlineAllowed:true
+}
 };
 
 function getTaskCapability(task) {

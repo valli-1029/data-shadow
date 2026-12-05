@@ -193,6 +193,26 @@ async function getCompletedRequest(id) {
         };
     });
 }
+async function getAllCompletedRequests() {
+    const db=await openDatabase();
+
+    return new Promise((resolve,reject)=>{
+        const transaction=db.transaction("completedRequests","readonly");
+        const request=transaction.objectStore("completedRequests").getAll();
+
+        request.onsuccess=function() {
+            resolve(request.result);
+        };
+
+        request.onerror=function() {
+            reject(request.error);
+        };
+
+        transaction.oncomplete=function() {
+            db.close();
+        };
+    });
+}
 
 async function saveAuditLog(log) {
     const db=await openDatabase();
@@ -227,5 +247,15 @@ async function getAuditLogsFromDB() {
         };
     });
 }
-export { saveLocalData, getLocalData, saveOfflineRequest, getOfflineRequests, 
-    deleteOfflineRequest,saveCompletedRequest, getCompletedRequest ,saveAuditLog, getAuditLogsFromDB };
+export {
+    saveLocalData,
+    getLocalData,
+    saveOfflineRequest,
+    getOfflineRequests,
+    deleteOfflineRequest,
+    saveCompletedRequest,
+    getCompletedRequest,
+    getAllCompletedRequests,
+    saveAuditLog,
+    getAuditLogsFromDB
+};
