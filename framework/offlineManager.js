@@ -161,8 +161,9 @@ if (policyBlocked) {
 }
 
 function startOfflineSync() {
-
-    window.addEventListener("online", processOfflineQueue);
+if(typeof window!=="undefined") {
+    window.addEventListener("online",processOfflineQueue);
+}
 
     if (isOnline()) {
         processOfflineQueue();

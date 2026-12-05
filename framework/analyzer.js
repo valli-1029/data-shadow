@@ -1,8 +1,13 @@
 
-import {detectPII} from "./detector.js";
-import {detectPIIInText} from "./text_detector.js";
-import {classifyData} from "./classifier.js";
-import {decideExecution} from "./decisionEngine.js";
+export {executeDataShadow} from "./co-ordinator.js";
+export {detectPII} from "./detector.js";
+export {detectPIIInText} from "./text_detector.js";
+export {classifyData} from "./classifier.js";
+export {decideExecution} from "./decisionEngine.js";
+export {minimizeData} from "./minimizer.js";
+export {executeLocally} from "./localExecutor.js";
+export {getPrivacyPolicy,canTransmitField} from "./privacyPolicy.js";
+export {getTaskCapability,getAvailableTasks} from "./taskRegistry.js";
 
 function analyzeData(data,requiredFields) {
 

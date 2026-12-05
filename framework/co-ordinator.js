@@ -1,5 +1,5 @@
 
-import {analyzeData} from "./index.js";
+import {analyzeData} from "./analyzer.js";
 import {minimizeData} from "./minimizer.js";
 import {executeLocally} from "./localExecutor.js";
 import {reconstructResult} from "./reconstructor.js";

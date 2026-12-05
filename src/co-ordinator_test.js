@@ -1,5 +1,5 @@
 
-import {executeDataShadow} from "./co-ordinator.js";
+import {executeDataShadow} from "../framework/co-ordinator.js";
 
 async function testDataShadow() {
 

@@ -1,5 +1,5 @@
 
-import {saveLocalData,getLocalData} from "./localStorage.js";
+import {saveLocalData,getLocalData} from "../framework/localStorage.js";
 
 async function testStorage() {
 

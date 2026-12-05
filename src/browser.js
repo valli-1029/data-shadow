@@ -1,15 +1,16 @@
-
-import {executeDataShadow} from "./co-ordinator.js";
-import {retrieveOfflineResult,queueRemoteRequest} from "./offlineManager.js";
-import {logAuditEvent,getAuditLogs} from "./auditLogger.js";
-import {setConsent,getConsent} from "./consentManager.js";
+import {executeDataShadow} from "../framework/co-ordinator.js";
+import {retrieveOfflineResult,queueRemoteRequest} from "../framework/offlineManager.js";
+import {logAuditEvent,getAuditLogs} from "../framework/auditLogger.js";
+import {setConsent,getConsent} from "../framework/consentManager.js";
 import {
     getOfflineRequests,
     getCompletedRequest,
     getLocalData,
     getAllCompletedRequests
-} from "./localStorage.js";const form=document.getElementById("dataForm");
-import {decideExecution} from "./decisionEngine.js";
+} from "../framework/localStorage.js";
+import {decideExecution} from "../framework/decisionEngine.js";
+
+const form=document.getElementById("dataForm");
 const output=document.getElementById("output");
 
 const consentSection=document.getElementById("consentSection");
