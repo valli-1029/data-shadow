@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Text Detector Test</title>
+</head>
+<body>
+    <h2>DataShadow Text Detector Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {detectPIIInText} from "./text_detector.js";
+
+        const sample=`
+            Email: test@example.com
+            Phone: 9876543210
+            PAN: ABCDE1234F
+            Aadhaar: 1234 5678 9012
+            UPI ID: student@bank
+            PIN: 530001
+            Account Number: 123456789012
+            DOB: 12/05/2004
+            Father Name: Ravi Kumar
+            Address: Hyderabad
+        `;
+
+        const result=detectPIIInText(sample);
+
+        document.getElementById("output").textContent=
+            JSON.stringify(result,null,2);
+
+        console.log(result);
+    </script>
+</body>
+</html>

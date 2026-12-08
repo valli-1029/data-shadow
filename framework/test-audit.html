@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>DataShadow Audit Test</h2>
+    <pre id="output">Testing...</pre>
+
+    <script type="module">
+        const output=document.getElementById("output");
+
+        try {const {logAuditEvent,getAuditLogs}=await import("./auditLogger.js");
+
+            output.textContent="Module loaded. Testing audit log...";
+
+            await logAuditEvent("TEST_EVENT",{
+                task:"calculate_average",
+                requestId:"test123",
+                execution:"REMOTE",
+                fields:["marks"],
+                email:"test@gmail.com",
+                password:"secret123"
+            });
+
+            const logs=await getAuditLogs();
+            output.textContent=JSON.stringify(logs,null,2);
+
+        } catch(error) {
+            output.textContent=error.stack || error.message;
+            console.error(error);
+        }
+    </script>
+</body>
+</html>

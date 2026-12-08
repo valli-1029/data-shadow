@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reconstructor Test</title>
+</head>
+<body>
+    <h2>DataShadow Reconstructor Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {reconstructResult} from "./reconstructor.js";
+
+        const data={
+            name:"valli",
+            email:"valli89@gmail.in",
+            studentnotes:"hwbd"
+        };
+
+        const remoteResult={
+            average:85,
+            execution:"REMOTE"
+        };
+
+        const result=reconstructResult(
+            data,
+            remoteResult,
+            ["name","email","studentnotes"]
+        );
+
+        document.getElementById("output").textContent=
+            JSON.stringify(result,null,2);
+
+        console.log(result);
+    </script>
+</body>
+</html>

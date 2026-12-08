@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Decision Engine Test</title>
+</head>
+<body>
+    <h2>Decision Engine Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {decideExecution} from "./decisionEngine.js";
+
+        const classifications=[
+            {
+                field:"name",
+                type:"PERSONAL_INFORMATION",
+                classification:"PERSONAL"
+            },
+            {
+                field:"marks",
+                type:"UNKNOWN",
+                classification:"PUBLIC"
+            }
+        ];
+
+        const result=decideExecution(
+            classifications,
+            ["marks"]
+        );
+
+        document.getElementById("output").textContent=
+            JSON.stringify(result,null,2);
+
+        console.log(result);
+    </script>
+</body>
+</html>

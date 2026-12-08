@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>Offline Status Test</h2>
+    <pre id="output">JavaScript started...</pre>
+
+    <script type="module">
+        import {
+            updateOfflineRequest,
+            getOfflineRequests
+        } from "./localStorage.js";
+
+        const output=document.getElementById("output");
+
+        async function test() {
+            try {
+                output.textContent="Updating request...";
+
+                await updateOfflineRequest(
+                    "60fc0597-080c-465c-89a4-b11e208fe5cd",
+                    {
+                        status:"FAILED",
+                        error:"Test failure"
+                    }
+                );
+
+                const requests=await getOfflineRequests();
+
+                const result=requests.find(
+                    item=>item.id==="60fc0597-080c-465c-89a4-b11e208fe5cd"
+                );
+
+                output.textContent=JSON.stringify(result,null,2);
+
+            } catch(error) {
+                output.textContent="ERROR: "+error.message;
+                console.error(error);
+            }
+        }
+
+        test();
+    </script>
+</body>
+</html>

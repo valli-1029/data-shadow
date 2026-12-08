@@ -2,11 +2,13 @@ import {executeDataShadow} from "../framework/co-ordinator.js";
 import {retrieveOfflineResult,queueRemoteRequest} from "../framework/offlineManager.js";
 import {logAuditEvent,getAuditLogs} from "../framework/auditLogger.js";
 import {setConsent,getConsent} from "../framework/consentManager.js";
-import {getAvailableTasks,registerTask} from "../framework/taskRegistry.js";
+import {getAvailableTasks,registerTask,validateTaskData} from "../framework/taskRegistry.js";
 import {
     registerPrivacyPolicy,
     getPrivacyPolicy
 } from "../framework/privacyPolicy.js";
+import { reconstructResult } from "../framework/reconstructor.js";
+import { analyzeData } from "../framework/analyzer.js";
 import {
     getOfflineRequests,
     getCompletedRequest,
@@ -14,7 +16,7 @@ import {
     getAllCompletedRequests
 } from "../framework/localStorage.js";
 import {decideExecution} from "../framework/decisionEngine.js";
-
+import { processOfflineQueue } from "../framework/offlineManager.js";
 const form=document.getElementById("dataForm");
 const output=document.getElementById("output");
 
@@ -43,6 +45,13 @@ window.getAvailableTasks=getAvailableTasks;
 window.registerTask=registerTask;
 window.registerPrivacyPolicy=registerPrivacyPolicy;
 window.getPrivacyPolicy=getPrivacyPolicy;
+window.reconstructResult=reconstructResult;
+window.analyzeData=analyzeData;
+window.getAuditLogs=getAuditLogs;
+window.logAuditEvent=logAuditEvent;
+window.validateTaskData=validateTaskData;
+window.processOfflineQueue=processOfflineQueue;
+
 async function runTask(data,task,requestId) {
 
     const result=await executeDataShadow(data,task,requestId);
@@ -69,8 +78,9 @@ async function requestOfflineConsent() {
 
     const requests=await getOfflineRequests();
 
-    const pendingRequest=requests.find(request=>!getConsent(request.id));
-
+const pendingRequest=requests.find(
+    request=>!getConsent(request.id,request.task)
+);
     if(!pendingRequest) {
         return;
     }
@@ -131,8 +141,7 @@ allowButton.addEventListener("click",async function() {
 
         const request=pendingOfflineRequest;
 
-        setConsent(request.id,true);
-
+setConsent(request.id,request.task,true);
         await logAuditEvent("CONSENT_GRANTED",{
             task:request.task,
             requestId:request.id,
@@ -160,8 +169,7 @@ allowButton.addEventListener("click",async function() {
     const task=pendingTask;
     const requestId=pendingRequestId;
 
-    setConsent(requestId,true);
-
+setConsent(requestId,task,true);
     await logAuditEvent("CONSENT_GRANTED",{
         task:task,
         requestId:requestId
@@ -189,8 +197,7 @@ denyButton.addEventListener("click",async function() {
 
         const request=pendingOfflineRequest;
 
-        setConsent(request.id,false);
-
+setConsent(request.id,request.task,false);
         await logAuditEvent("CONSENT_DENIED",{
             task:request.task,
             requestId:request.id,
@@ -210,8 +217,7 @@ denyButton.addEventListener("click",async function() {
 
     if(pendingTask && pendingRequestId) {
 
-        setConsent(pendingRequestId,false);
-
+setConsent(pendingRequestId,pendingTask,false);
         await logAuditEvent("CONSENT_DENIED",{
             task:pendingTask,
             requestId:pendingRequestId

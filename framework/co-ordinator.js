@@ -5,16 +5,25 @@ import {executeLocally} from "./localExecutor.js";
 import {reconstructResult} from "./reconstructor.js";
 import {saveLocalData,getLocalData} from "./localStorage.js";
 import {isOnline,queueRemoteRequest,startOfflineSync} from "./offlineManager.js";
-import {getTaskCapability} from "./taskRegistry.js";
+import {getTaskCapability,validateTaskData} from "./taskRegistry.js";
 import {logAuditEvent} from "./auditLogger.js";
 import {getConsent,clearConsent} from "./consentManager.js";
-import {canTransmitField} from "./privacyPolicy.js";
 
 console.log("Coordinator started");
 
 async function executeDataShadow(data,task,requestId=crypto.randomUUID()) {
 
+    if(
+        typeof requestId!=="string" ||
+        !requestId.trim() ||
+        requestId.length>100
+    ) {
+        throw new Error("Invalid request ID");
+    }
+
     const capability=getTaskCapability(task);
+
+    validateTaskData(task,data);
 
     await logAuditEvent("TASK_STARTED",{
         task:task,
@@ -30,6 +39,7 @@ async function executeDataShadow(data,task,requestId=crypto.randomUUID()) {
     const decision=analysis.decision;
 
     if(decision.reviewFields.length>0) {
+
         await logAuditEvent("EXECUTION_BLOCKED_REVIEW_REQUIRED",{
             task:task,
             fields:decision.reviewFields,
@@ -65,12 +75,12 @@ async function executeDataShadow(data,task,requestId=crypto.randomUUID()) {
 
     let recordId=null;
 
-    if(Object.keys(localData).length>0) {
-        recordId=crypto.randomUUID();
-        await saveLocalData(recordId,localData);
-    }
-
     if(decision.execution==="LOCAL") {
+
+        if(Object.keys(localData).length>0) {
+            recordId=crypto.randomUUID();
+            await saveLocalData(recordId,localData);
+        }
 
         const result=executeLocally(data,task);
 
@@ -92,10 +102,12 @@ async function executeDataShadow(data,task,requestId=crypto.randomUUID()) {
         };
     }
 
-    if(decision.execution==="REMOTE" || decision.execution==="HYBRID") {
-console.log("CHECKING CONSENT:",requestId);
-console.log("CONSENT STATUS:",getConsent(requestId));
-        if(!getConsent(requestId)) {
+    if(
+        decision.execution==="REMOTE" ||
+        decision.execution==="HYBRID"
+    ) {
+
+        if(!getConsent(requestId,task)) {
             return {
                 status:"CONSENT_REQUIRED",
                 task:task,
@@ -110,14 +122,6 @@ console.log("CONSENT STATUS:",getConsent(requestId));
         decision.remoteFields
     );
 
-    console.log("Minimized data:",minimizedData);
-
-    for(const field of Object.keys(minimizedData)) {
-        if(!canTransmitField(field)) {
-            throw new Error("Security violation: "+field+" cannot be transmitted");
-        }
-    }
-
     await logAuditEvent("DATA_MINIMIZED",{
         task:task,
         transmittedFields:Object.keys(minimizedData),
@@ -126,30 +130,63 @@ console.log("CONSENT STATUS:",getConsent(requestId));
 
     if(!isOnline()) {
 
-        const queuedRequest=await queueRemoteRequest(
-            task,
-            minimizedData,
-            recordId,
-            requestId
-        );
+    if(!capability.offlineAllowed) {
+        throw new Error("This task requires an active internet connection");
+    }
 
+    if(!getConsent(requestId,task)) {
         return {
-            classification:analysis.classification,
-            decision:decision,
-            localRecordId:recordId,
-            transmittedData:null,
-            queuedRequest:queuedRequest,
-            status:"QUEUED_OFFLINE"
+            status:"CONSENT_REQUIRED",
+            task:task,
+            requestId:requestId,
+            message:"Consent is required before queueing remote data"
         };
     }
 
+    if(Object.keys(localData).length>0) {
+        recordId=crypto.randomUUID();
+        await saveLocalData(recordId,localData);
+    }
+
+    const queuedRequest=await queueRemoteRequest(
+        task,
+        minimizedData,
+        recordId,
+        requestId
+    );
+
+    return {
+        classification:analysis.classification,
+        decision:decision,
+        localRecordId:recordId,
+        transmittedData:null,
+        queuedRequest:queuedRequest,
+        status:"QUEUED_OFFLINE"
+    };
+}
+
+    if(Object.keys(localData).length>0) {
+        recordId=crypto.randomUUID();
+        await saveLocalData(recordId,localData);
+    }
+
+    if(!getConsent(requestId,task)) {
+        return {
+            status:"CONSENT_REQUIRED",
+            task:task,
+            requestId:requestId,
+            message:"Consent is required before remote transmission"
+        };
+    }
+
+    console.log("Sending remote request");
+    console.log("Endpoint:",capability.endpoint);
+
+    let response;
+
     try {
 
-        console.log("Sending remote request");
-console.log("ABOUT TO SEND REQUEST");
-console.log("Endpoint:",capability.endpoint);
-console.log("Payload:",minimizedData);
-        const response=await fetch(capability.endpoint,{
+        response=await fetch(capability.endpoint,{
             method:"POST",
             headers:{
                 "Content-Type":"application/json",
@@ -157,50 +194,19 @@ console.log("Payload:",minimizedData);
             },
             body:JSON.stringify(minimizedData)
         });
-console.log("RESPONSE RECEIVED:",response.status);
-        if(!response.ok) {
-            const errorData=await response.json().catch(()=>({}));
 
-            throw new Error(
-                errorData.error || "Server error: "+response.status
-            );
-        }
-
-        const remoteResult=await response.json();
-
-        await logAuditEvent("REMOTE_EXECUTION_COMPLETED",{
-            task:task,
-            status:"SUCCESS",
-            requestId:requestId
-        });
-
-        let finalResult=remoteResult;
-
-        if(decision.execution==="HYBRID") {
-
-            const storedLocalData=await getLocalData(recordId);
-
-            finalResult=reconstructResult(
-                storedLocalData,
-                remoteResult,
-                Object.keys(storedLocalData || {})
-            );
-        }
-
-        clearConsent(requestId);
-
-        return {
-            classification:analysis.classification,
-            decision:decision,
-            localRecordId:recordId,
-            transmittedData:minimizedData,
-            result:finalResult,
-            status:"SUCCESS"
-        };
-
-    } catch(error) {
+    }
+    catch(error) {
 
         if(error instanceof TypeError) {
+
+            if(!getConsent(requestId,task)) {
+                return {
+                    status:"CONSENT_REQUIRED",
+                    task:task,
+                    requestId:requestId
+                };
+            }
 
             const queuedRequest=await queueRemoteRequest(
                 task,
@@ -225,7 +231,71 @@ console.log("RESPONSE RECEIVED:",response.status);
             };
         }
 
-        clearConsent(requestId);
+        clearConsent(requestId,task);
+        throw error;
+    }
+
+    console.log("RESPONSE RECEIVED:",response.status);
+
+    try {
+
+        if(!response.ok) {
+
+            const errorData=await response.json().catch(()=>({}));
+
+            const error=new Error(
+                errorData.error || "Server error: "+response.status
+            );
+
+            error.status=response.status;
+
+            throw error;
+        }
+
+        const remoteResult=await response.json();
+
+        if(
+            !remoteResult ||
+            typeof remoteResult!=="object" ||
+            Array.isArray(remoteResult)
+        ) {
+            throw new Error("Invalid remote response");
+        }
+
+        await logAuditEvent("REMOTE_EXECUTION_COMPLETED",{
+            task:task,
+            status:"SUCCESS",
+            requestId:requestId
+        });
+
+        let finalResult=remoteResult;
+
+        if(decision.execution==="HYBRID") {
+
+            const storedLocalData=await getLocalData(recordId);
+
+            finalResult=reconstructResult(
+                storedLocalData || {},
+                remoteResult,
+                Object.keys(storedLocalData || {})
+            );
+        }
+
+        clearConsent(requestId,task);
+
+        return {
+            classification:analysis.classification,
+            decision:decision,
+            localRecordId:recordId,
+            transmittedData:minimizedData,
+            result:finalResult,
+            status:"SUCCESS"
+        };
+
+    }
+    catch(error) {
+
+        clearConsent(requestId,task);
 
         await logAuditEvent("EXECUTION_FAILED",{
             task:task,

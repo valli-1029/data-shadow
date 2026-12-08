@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Consent Test</title>
+</head>
+<body>
+    <h2>DataShadow Consent Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {
+            setConsent,
+            getConsent,
+            clearConsent
+        } from "./consentManager.js";
+
+        const requestId="test-request-1";
+        const task="calculate_average";
+
+        const before=getConsent(requestId,task);
+
+        setConsent(requestId,task,true);
+
+        const afterApproval=getConsent(requestId,task);
+        const otherTask=getConsent(requestId,"validate_email");
+
+        clearConsent(requestId,task);
+
+        const afterClear=getConsent(requestId,task);
+
+        const result={
+            before,
+            afterApproval,
+            otherTask,
+            afterClear
+        };
+
+        document.getElementById("output").textContent=
+            JSON.stringify(result,null,2);
+
+        console.log(result);
+    </script>
+</body>
+</html>

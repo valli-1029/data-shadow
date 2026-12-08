@@ -1,18 +1,28 @@
+
 {
-  "name": "data-shadow",
+  "name": "datashadow-framework",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "dev": "vite",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "description": "Browser-first privacy-aware data processing framework",
   "type": "module",
+  "main": "./framework/index.js",
+  "exports": {
+    ".": "./framework/index.js"
+  },
+ "files": [
+  "framework/*.js",
+  "framework/README.md",
+  "!framework/test_*.js",
+  "!framework/test-*.js"
+],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vite"
+  },
   "dependencies": {
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "mysql2": "^3.26.1"
   },

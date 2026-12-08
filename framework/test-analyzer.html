@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analyzer Test</title>
+</head>
+<body>
+    <h2>DataShadow Analyzer Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {analyzeData} from "./analyzer.js";
+
+        const data={
+            name:"Test User",
+            email:"test@example.com",
+            marks:[80,90],
+            studentNotes:"Interested in development",
+            guardian:{
+                phone:"9876543210"
+            }
+        };
+
+        const result=analyzeData(data,["marks"]);
+
+        document.getElementById("output").textContent=
+            JSON.stringify(result,null,2);
+
+        console.log(result);
+    </script>
+</body>
+</html>

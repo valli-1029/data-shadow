@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DataShadow Storage Test</title>
+</head>
+<body>
+    <h2>DataShadow Storage Test</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        import {
+            saveLocalData,
+            getLocalData,
+            saveOfflineRequest,
+            getOfflineRequests,
+            deleteOfflineRequest,
+            saveCompletedRequest,
+            getCompletedRequest,
+            saveAuditLog,
+            getAuditLogsFromDB
+        } from "./localStorage.js";
+
+        const output=document.getElementById("output");
+
+        async function test() {
+            const id=crypto.randomUUID();
+
+            await saveLocalData(id,{name:"Test",marks:[80,90]});
+            const local=await getLocalData(id);
+
+            const request={
+                id,
+                task:"calculate_average",
+                data:{marks:[80,90]},
+                status:"PENDING"
+            };
+
+            await saveOfflineRequest(request);
+            const offline=await getOfflineRequests();
+
+            await saveCompletedRequest(id,{average:85});
+            const completed=await getCompletedRequest(id);
+
+            await saveAuditLog({
+                id:crypto.randomUUID(),
+                event:"STORAGE_TEST",
+                details:{task:"calculate_average"},
+                timestamp:new Date().toISOString()
+            });
+
+            const logs=await getAuditLogsFromDB();
+
+            await deleteOfflineRequest(id);
+
+            output.textContent=JSON.stringify({
+                local,
+                offlineCount:offline.length,
+                completed,
+                auditLogCount:logs.length,
+                offlineRequestDeleted:true
+            },null,2);
+        }
+
+        test().catch(error=>{
+            output.textContent="ERROR: "+error.message;
+            console.error(error);
+        });
+    </script>
+</body>
+</html>
