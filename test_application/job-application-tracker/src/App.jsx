@@ -4,8 +4,7 @@ import {
     setConsent
 } from "datashadow-framework";
 
-const API="http://localhost:3000/api/applications";
-
+const API="https://data-shadow-ow3q.onrender.com/api/applications";
 const emptyForm={
     company:"",
     role:"",
@@ -34,8 +33,7 @@ async function request(url,options) {
         response=await fetch(url,options);
     }
     catch {
-        throw new Error("Cannot reach the server. Check that it is running on port 3001.");
-    }
+throw new Error("Cannot reach the DataShadow server. Please try again.");    }
 
     let data=null;
 
