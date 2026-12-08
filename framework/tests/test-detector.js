@@ -1,5 +1,5 @@
 
-import {classifyData} from "./classifier.js";
+import {classifyData} from "../classifier.js";
 
 const testData=[
     {field:"pan",type:"PAN",method:"FIELD_NAME"},

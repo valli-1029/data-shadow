@@ -1,5 +1,5 @@
 
-import {reconstructResult} from "./reconstructor.js";
+import {reconstructResult} from "../reconstructor.js";
 
 const localData={
     name:"Pravalika",

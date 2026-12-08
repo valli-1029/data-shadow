@@ -1,5 +1,5 @@
 
-import {minimizeData} from "./minimizer.js";
+import {minimizeData} from "../minimizer.js";
 
 function test(name,callback) {
     try {

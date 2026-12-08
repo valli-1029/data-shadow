@@ -3,7 +3,7 @@ const taskRegistry={
     calculate_average:{
         requiredFields:["marks"],
         allowedExecution:["REMOTE","HYBRID"],
-        endpoint:"http://localhost:3000/calculate-average",
+endpoint:"http://localhost:3000/calculate-average",
         offlineAllowed:true
     },
 
@@ -33,7 +33,7 @@ const taskRegistry={
         "status","interviewDate","interviewRound","followUpDate"
     ],
     allowedExecution:["REMOTE"],
-    endpoint:"http://localhost:3000/api/applications",
+endpoint:"https://data-shadow-ow3q.onrender.com/api/applications",
     offlineAllowed:false
 },
 
@@ -43,13 +43,13 @@ const taskRegistry={
         "status","interviewDate","interviewRound","followUpDate"
     ],
     allowedExecution:["REMOTE"],
-    endpoint:"http://localhost:3000/api/applications/update",
+endpoint:"https://data-shadow-ow3q.onrender.com/api/applications/update",
     offlineAllowed:false
 },
   delete_job_application:{
     requiredFields:["id"],
     allowedExecution:["REMOTE"],
-    endpoint:"http://localhost:3000/api/applications/delete",
+endpoint:"https://data-shadow-ow3q.onrender.com/api/applications/delete",
     offlineAllowed:false
 }
 };
