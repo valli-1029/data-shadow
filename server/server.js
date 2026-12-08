@@ -6,13 +6,21 @@ import {jobTrackerDb} from "./jobTrackerDb.js";
 
 const app=express();
 
+const allowedOrigins=[
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:5175",
+    "http://127.0.0.1:5500"
+];
+
+if(process.env.FRONTEND_URL) {
+    allowedOrigins.push(
+        process.env.FRONTEND_URL.replace(/\/$/,"")
+    );
+}
+
 app.use(cors({
-    origin:[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://127.0.0.1:5500"
-    ],
+    origin:allowedOrigins,
     methods:["GET","POST","PUT","DELETE","OPTIONS"],
     allowedHeaders:["Content-Type","x-request-id"]
 }));
@@ -571,7 +579,7 @@ app.post("/api/applications/delete",async(req,res)=>{
     }
 });
 
-const PORT=3000;
+const PORT=process.env.PORT || 3000;
 
 app.listen(PORT,()=>{
     console.log("DataShadow server running on port "+PORT);
